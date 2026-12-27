@@ -38,53 +38,62 @@ namespace Nemesis.Boxing
             var prefab = Resources.Load<GameObject>("NemesisFighters/" + id);
             var source = prefab ? prefab.GetComponentInChildren<SkinnedMeshRenderer>(true) : null;
             if (!source || !source.sharedMesh) { Debug.LogError("Missing fighter: " + id); return; }
-            Transform rig = visual.bodyAnimator.transform;
-            var lookup = new Dictionary<string,Transform>();
-            foreach (var tr in rig.GetComponentsInChildren<Transform>(true)) lookup[tr.name] = tr;
-            var bones = source.bones;
-            for (int i = 0; i < bones.Length; i++)
+            var texture = Resources.Load<Texture2D>("NemesisFighters/" + id + "Color");
+            var skins = visual.bodyAnimator.GetComponentsInChildren<SkinnedMeshRenderer>(true);
+            if (!texture || skins.Length == 0 || !skins[0].sharedMaterial) return;
+            var clips = new Dictionary<string,AnimationClip>();
+            foreach (var clip in Resources.LoadAll<AnimationClip>("NemesisFighters/" + id))
             {
-                if (!bones[i] || !lookup.TryGetValue(bones[i].name, out Transform mapped))
-                { Debug.LogError("Unmatched " + id + " bone " + i); return; }
-                bones[i] = mapped;
+                if (clip.name.StartsWith("__preview__")) continue;
+                clips[clip.name.Substring(clip.name.LastIndexOf('|') + 1)] = clip;
             }
-            var skins = rig.GetComponentsInChildren<SkinnedMeshRenderer>(true);
-            if (skins.Length == 0 || !skins[0].sharedMaterial) return;
-            var go = new GameObject(id + " Arcade Skin");
-            go.transform.SetParent(rig,false);
-            go.transform.localPosition = prefab.transform.InverseTransformPoint(source.transform.position);
-            go.transform.localRotation = Quaternion.Inverse(prefab.transform.rotation) * source.transform.rotation;
-            go.transform.localScale = source.transform.localScale;
-            var dst = go.AddComponent<SkinnedMeshRenderer>();
+            if (!clips.ContainsKey("Idle") || !clips.ContainsKey("HighKick"))
+            {
+                Debug.LogError("Check Generic animation import on " + id);
+                return;
+            }
+            var model = Instantiate(prefab, visual.bodyAnimator.transform, false);
+            var animator = model.GetComponent<Animator>();
+            if (animator) animator.enabled = false;
+            var dst = model.GetComponentInChildren<SkinnedMeshRenderer>(true);
             dst.enabled = false;
-            dst.sharedMesh = source.sharedMesh;
-            dst.bones = bones;
-            dst.rootBone = lookup.TryGetValue("Pelvis",out Transform pelvis) ? pelvis : rig;
             dst.updateWhenOffscreen = true;
             dst.localBounds = new Bounds(Vector3.zero, Vector3.one * 6f);
-            var mats = source.sharedMaterials;
-            for (int i=0;i<mats.Length;i++)
-            {
-                string key = mats[i] ? mats[i].name : "";
-                var mat = new Material(skins[0].sharedMaterial);
-                var color = key.Contains("Corner") ? (id == "Player" ? new Color(.08f,.38f,.98f) : new Color(.95f,.12f,.07f))
-                    : key.Contains("Carbon") ? new Color(.09f,.11f,.15f)
-                    : key.Contains("Steel") ? new Color(.42f,.53f,.65f) : new Color(.84f,.87f,.91f);
-                foreach (var prop in new[]{"_MainTex","_BaseMap","_BumpMap","_MetallicGlossMap"})
-                    if (mat.HasProperty(prop)) mat.SetTexture(prop,null);
-                foreach (var prop in new[]{"_Color","_BaseColor"})
-                    if (mat.HasProperty(prop)) mat.SetColor(prop,color);
-                if (mat.HasProperty("_Metallic")) mat.SetFloat("_Metallic",key.Contains("Steel") ? .7f : .1f);
-                mats[i] = mat;
-                owned.Add(mat);
-            }
-            dst.sharedMaterials = mats;
+            var mat = new Material(skins[0].sharedMaterial);
+            foreach (var prop in new[]{"_MainTex","_BaseMap"})
+                if (mat.HasProperty(prop)) mat.SetTexture(prop,texture);
+            foreach (var prop in new[]{"_BumpMap","_MetallicGlossMap"})
+                if (mat.HasProperty(prop)) mat.SetTexture(prop,null);
+            foreach (var prop in new[]{"_Color","_BaseColor"})
+                if (mat.HasProperty(prop)) mat.SetColor(prop,Color.white);
+            if (mat.HasProperty("_Metallic")) mat.SetFloat("_Metallic",0f);
+            mat.DisableKeyword("_NORMALMAP");
+            mat.DisableKeyword("_METALLICGLOSSMAP");
+            dst.sharedMaterial = mat;
+            owned.Add(mat);
             foreach (var skin in skins) if (skin.enabled) original.Add(skin);
             arcade.Add(dst);
+            actors.Add(new Actor { body=model, visual=visual, clips=clips });
         }
+
+        // Keep each FBX on its own bind pose. The controller still drives combat.
+        sealed class Actor
+        {
+            public GameObject body;
+            public AnimatedBoxerVisuals visual;
+            public Dictionary<string,AnimationClip> clips;
+            public void Sample()
+            {
+                visual.ArcadePose(out string name, out float phase);
+                if (!clips.TryGetValue(name, out var clip)) clip=clips["Idle"];
+                clip.SampleAnimation(body,phase*clip.length);
+            }
+        }
+        readonly List<Actor> actors = new List<Actor>();
         void LateUpdate()
         {
             bool show = match.Arcade && match.cameraController && !match.cameraController.IsFpp;
+            if (show) foreach (var actor in actors) actor.Sample();
             if (show == showing) return;
             showing = show;
             foreach (var r in original) if (r) r.enabled = !show;

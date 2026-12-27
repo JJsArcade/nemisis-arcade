@@ -57,6 +57,39 @@ namespace Nemesis.Boxing
             { "F_FNT", "Feint" },
         };
 
+        private float arcadeStarted;
+        public void ArcadePose(out string name, out float phase)
+        {
+            float now = Time.time;
+            name = _lastState;
+            float elapsed = Mathf.Max(0,now-arcadeStarted);
+            if (now < kickEnd && name != "Knockdown")
+            {
+                name = highKick ? "HighKick" : "LowKick";
+                phase = StrikePhase(now-kickStart,kickPeak-kickStart,kickEnd-kickPeak);
+                return;
+            }
+            if (name == "Jab" || name == "Cross")
+            {
+                bool jab = name == "Jab";
+                phase = StrikePhase(elapsed,jab ? .10f : .17f,jab ? .16f : .23f);
+                return;
+            }
+            var anim = bodyAnimator;
+            var state = anim.IsInTransition(0) ? anim.GetNextAnimatorStateInfo(0) : anim.GetCurrentAnimatorStateInfo(0);
+            phase = state.loop ? Mathf.Repeat(state.normalizedTime,1) : Mathf.Clamp01(state.normalizedTime);
+            if (name == "Idle" && _locomotion.sqrMagnitude > .01f)
+            {
+                name = Mathf.Abs(_locomotion.y) >= Mathf.Abs(_locomotion.x)
+                    ? (_locomotion.y > 0 ? "StepIn" : "StepOut")
+                    : (_locomotion.x > 0 ? "CircleR" : "CircleL");
+            }
+        }
+        static float StrikePhase(float elapsed,float windup,float recovery)
+        {
+            return elapsed < windup ? (9f/21f)*Mathf.InverseLerp(0,windup,elapsed)
+                : (9f+12f*Mathf.InverseLerp(windup,windup+recovery,elapsed))/21f;
+        }
         float kickStart, kickPeak, kickEnd;
         bool highKick, posed;
         Transform thigh, shin;
@@ -309,6 +342,7 @@ namespace Nemesis.Boxing
         {
             if (stateName == "Idle" && _lastState == "Idle") return;
             _lastState = stateName;
+            arcadeStarted = Time.time;
             int hash = Animator.StringToHash(stateName);
             if (bodyAnimator != null && bodyAnimator.isActiveAndEnabled && bodyAnimator.HasState(0, hash))
             {

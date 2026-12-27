@@ -16,8 +16,10 @@ if not exist "%ROOT%\Assets" mkdir "%ROOT%\Assets" || goto fail
 copy /Y "%~dp0GoldArenaHud.cs" "%ROOT%\Assets\GoldArenaHud.cs" >nul || goto fail
 if not exist "%ROOT%\Assets\Resources\NemesisFighters" mkdir "%ROOT%\Assets\Resources\NemesisFighters" || goto fail
 copy /Y "%~dp0Cyborg.fbx" "%ROOT%\Assets\Resources\NemesisFighters\Cyborg.fbx" >nul || goto fail
+copy /Y "%~dp0CyborgColor.png" "%ROOT%\Assets\Resources\NemesisFighters\CyborgColor.png" >nul || goto fail
 if not exist "%ROOT%\Assets\Resources\NemesisFighters" mkdir "%ROOT%\Assets\Resources\NemesisFighters" || goto fail
 copy /Y "%~dp0Player.fbx" "%ROOT%\Assets\Resources\NemesisFighters\Player.fbx" >nul || goto fail
+copy /Y "%~dp0PlayerColor.png" "%ROOT%\Assets\Resources\NemesisFighters\PlayerColor.png" >nul || goto fail
 if not exist "%ROOT%\Assets\Resources\NemesisHUD" mkdir "%ROOT%\Assets\Resources\NemesisHUD" || goto fail
 copy /Y "%~dp0Blue.png" "%ROOT%\Assets\Resources\NemesisHUD\Blue.png" >nul || goto fail
 if not exist "%ROOT%\Assets\Resources\NemesisHUD" mkdir "%ROOT%\Assets\Resources\NemesisHUD" || goto fail
