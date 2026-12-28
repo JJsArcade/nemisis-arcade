@@ -16,6 +16,7 @@ namespace Nemesis.Boxing
         int queued, striking, chain;
         float expires, impact, ready, enemyReady, enemyImpact, lastHit, dodgeUntil, dodgeReady;
         bool guarding, defending;
+        float rivalPoseEnd;
         float counterAt;
         string enemyMove;
         int enemyPower;
@@ -43,7 +44,7 @@ namespace Nemesis.Boxing
             LastImpact = LastSpecial = -10;
             if (!GetComponent<StadiumBowl>()) gameObject.AddComponent<StadiumBowl>();
             queued = striking = -1;
-            counterAt = 0;
+            rivalPoseEnd = counterAt = 0;
             chain = 0;
             enemyMove = null;
             ready = dodgeReady = dodgeUntil = 0;
@@ -104,6 +105,16 @@ namespace Nemesis.Boxing
             for (int i = 0; i < Buttons.Length; i++)
                 if (Input.GetKeyDown(Buttons[i])) { queued = i; expires = now + .32f; }
             bool free = now >= ready;
+            if (free && ready > 0 && striking < 0)
+            {
+                ready = 0;
+                blue.PlayResolved("N_IDL", false);
+            }
+            if (rivalPoseEnd > 0 && now >= rivalPoseEnd && !defending && enemyMove == null && counterAt == 0)
+            {
+                rivalPoseEnd = 0;
+                red.PlayResolved("N_IDL", false);
+            }
             if (free && Input.GetKeyDown(KeyCode.Space) && now >= dodgeReady && b.stamina >= 12)
             {
                 dodgeUntil = now + .24f;
@@ -114,7 +125,7 @@ namespace Nemesis.Boxing
                 free = false;
             }
             bool block = free && Input.GetKey(KeyCode.L) && b.guard >= 10;
-            if (block != guarding) blue.PlayResolved(block ? "D_BLK_HI" : "N_IDL", false);
+            if (free && block != guarding) blue.PlayResolved(block ? "D_BLK_HI" : "N_IDL", false);
             guarding = block;
             b.stamina = Mathf.Min(100, b.stamina + dt * (free ? 23 : 10));
             if (!block) b.guard = Mathf.Min(100, b.guard + dt * 15);
@@ -163,6 +174,9 @@ namespace Nemesis.Boxing
                     else if (move < 2) blue.PlayResolved(move == 0 ? "A_JAB" : "A_CRS", false);
                     else if (blue.visualsBehaviour is AnimatedBoxerVisuals rig)
                         rig.StartKick(move == 3, Startup[move], Recovery[move]);
+                    if (move != 2 && move != 3 && blue.visualsBehaviour is AnimatedBoxerVisuals attacker)
+                        attacker.ScheduleStrike(move == 0 ? "A_JAB" : move == 5 ? "A_HKR" : "A_CRS",
+                            impact, Startup[move], Recovery[move]);
                     if (audioController) audioController.PlayWhoosh();
                     // Only react to a committed visible strike. No access to queued keys.
                     defending = enemyPower == 0 && (enemyMove == null || enemyImpact - now > .17f) && gap <= Reach[move] && r.guard >= 8 && Random.value < Memory.Chance(move);
@@ -174,6 +188,7 @@ namespace Nemesis.Boxing
                         _lastRed = _round == 3 && move != 2 && Random.value < .55f ?
                             "D_DUCK" : move == 2 ? "D_BLK_LO" : "D_BLK_HI";
                         red.PlayResolved(_lastRed, false);
+                        rivalPoseEnd = enemyReady;
                     }
                 }
             }
@@ -199,6 +214,7 @@ namespace Nemesis.Boxing
                     if (_round == 3 && outcome != 3 && counterAt == 0)
                     {
                         counterAt = now + .24f;
+                        ScheduleRivalStrike("A_JAB", counterAt, 0);
                         _redTelegraph = true;
                     }
                     if (outcome == 1) { r.guard = Mathf.Max(0,r.guard - (m >= 4 ? 40 : 8)); GuardFx(red); }
@@ -250,8 +266,16 @@ namespace Nemesis.Boxing
                 enemyImpact = now + (enemyPower >= 4 ? .68f : .68f - .12f * _round);
                 _redTelegraph = true;
                 red.PlayResolved("A_HKR", true);
+                ScheduleRivalStrike(enemyMove, enemyImpact, enemyPower >= 4 ? enemyPower : enemyMove == "A_CRS" ? 1 : 0);
                 if (vfx) vfx.ShowTelegraph(red.transform.position + Vector3.up * 1.45f, enemyImpact - now);
             }
+        }
+
+        void ScheduleRivalStrike(string action, float at, int move)
+        {
+            rivalPoseEnd = at + Recovery[move];
+            if (red.visualsBehaviour is AnimatedBoxerVisuals rig)
+                rig.ScheduleStrike(action, at, Startup[move], Recovery[move]);
         }
 
         void GuardFx(BoxerController target)

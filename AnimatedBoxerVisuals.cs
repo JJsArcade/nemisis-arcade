@@ -57,22 +57,32 @@ namespace Nemesis.Boxing
             { "F_FNT", "Feint" },
         };
 
-        private float arcadeStarted;
+        // Arcade damage is resolved on a gameplay clock independent of Animator transitions.
+        string arcadeStrike;
+        float strikeStart, strikeImpact, strikeEnd;
+        public void ScheduleStrike(string action, float impact, float startup, float recovery)
+        {
+            arcadeStrike = ActionToState[action];
+            strikeStart = impact - startup;
+            strikeImpact = impact;
+            strikeEnd = impact + recovery;
+        }
+
         public void ArcadePose(out string name, out float phase)
         {
             float now = Time.time;
             name = _lastState;
-            float elapsed = Mathf.Max(0,now-arcadeStarted);
+
             if (now < kickEnd && name != "Knockdown")
             {
                 name = highKick ? "HighKick" : "LowKick";
                 phase = StrikePhase(now-kickStart,kickPeak-kickStart,kickEnd-kickPeak);
                 return;
             }
-            if (name == "Jab" || name == "Cross")
+            if (arcadeStrike != null && now >= strikeStart && now < strikeEnd && name != "Knockdown")
             {
-                bool jab = name == "Jab";
-                phase = StrikePhase(elapsed,jab ? .10f : .17f,jab ? .16f : .23f);
+                name = arcadeStrike;
+                phase = StrikePhase(now-strikeStart, strikeImpact-strikeStart, strikeEnd-strikeImpact);
                 return;
             }
             var anim = bodyAnimator;
@@ -317,6 +327,7 @@ namespace Nemesis.Boxing
         {
             RestoreKick();
             kickEnd = 0;
+            arcadeStrike = null;
             footwork?.Reset();
             recoil = 0f;
             _hitFlash = 0f;
@@ -342,7 +353,7 @@ namespace Nemesis.Boxing
         {
             if (stateName == "Idle" && _lastState == "Idle") return;
             _lastState = stateName;
-            arcadeStarted = Time.time;
+            if (stateName != arcadeStrike) arcadeStrike = null;
             int hash = Animator.StringToHash(stateName);
             if (bodyAnimator != null && bodyAnimator.isActiveAndEnabled && bodyAnimator.HasState(0, hash))
             {

@@ -53,8 +53,14 @@ namespace Nemesis.Boxing
                 return;
             }
             var model = Instantiate(prefab, visual.bodyAnimator.transform, false);
-            var animator = model.GetComponent<Animator>();
-            if (animator) animator.enabled = false;
+            // Player builds require an Animator on the exact SampleAnimation
+            // target, even when a parent already has a combat controller.
+            if (!model.TryGetComponent(out Animator animator))
+                animator = model.AddComponent<Animator>();
+            animator.runtimeAnimatorController = null;
+            animator.applyRootMotion = false;
+            animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+            animator.enabled = true;
             var dst = model.GetComponentInChildren<SkinnedMeshRenderer>(true);
             dst.enabled = false;
             dst.updateWhenOffscreen = true;

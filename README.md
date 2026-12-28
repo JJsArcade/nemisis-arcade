@@ -2,11 +2,17 @@
 
 Three-round Unity fighting mode for [Nemesis](https://github.com/ChiragPrasad2006/Nemesis). The opponent adapts between rounds. A rematch clears its memory.
 
+**Quest 3 first-person boxing** — [Download the standalone APK and Windows installer](https://github.com/JJsArcade/nemisis-arcade/raw/refs/heads/main/Quest3/Nemesis-Quest3-College.zip) or read [Quest setup and testing](Quest3/README.md). The Windows arcade build remains separate.
+
+## Fighter animations
+
+The Windows setup includes the retargeting tools. See [Fighter setup](FIGHTER-SETUP.md) to add Those Who Fighter clips locally and rebuild. The original moves work without the pack.
+
 ## Windows build
 
 Download this repository as a ZIP and extract it. Keep the files together. The build script maps the source and artwork into a fresh checkout of the base game at commit `864d55fddc229aedd23dbfb1eb0868dd52ba7d5f`. The original game is fetched during setup.
 
-Extract the entire archive, close Unity, and run `Build-Arcade.cmd`. Requires Git, internet, licensed Unity 6000.7.0f1 with Windows build support. Edit EDITOR if installed elsewhere. Clones a pinned version into D:\Nemesis-Night. Stops if the destination already exists. It never copies over your existing projects. The script executes Unity editor checks before the Windows build. Review ArcadeBuild.log if it stops. For a manual retry open the new project, run Nemesis > Test Arcade Memory, then Nemesis > Build Standalone Windows.
+Extract the entire archive, close Unity, and run `Build-Arcade.cmd`. Requires Git, internet, licensed Unity 6000.6.10f1 with Windows build support. Edit EDITOR if installed elsewhere. Clones a pinned version into D:\Nemesis-Night. Stops if the destination already exists. It never copies over your existing projects. The script executes Unity editor checks before the Windows build. Review ArcadeBuild.log if it stops. For a manual retry open the new project, run Nemesis > Test Arcade Memory, then Nemesis > Build Standalone Windows.
 
 Launch Builds\Nemesis\Nemesis.exe and select 3PP / ARCADE. First-person Gemma mode still needs its separate AI server.
 

@@ -1,0 +1,55 @@
+NEMESIS BOXING VR  /  QUEST 3  /  FIRST PERSON
+
+Before the demo
+
+1. Ask the headset owner to enable Developer Mode and allow sideloading.
+   On a managed headset, check with the college administrator ahead of time.
+   https://developers.meta.com/vr/documentation/android-apps/enable-developer-mode/
+2. Bring a USB data cable and both charged Touch Plus controllers.
+3. Extract the whole kit to a Windows PC. This development PC has ADB.
+   On a different PC without ADB, download Windows SDK Platform Tools from
+   https://developer.android.com/tools/releases/platform-tools
+   Extract the platform-tools folder beside Install-Quest.cmd before leaving.
+   Check that platform-tools\adb.exe exists. No Unity or Quest Link needed.
+
+At college
+
+1. Wake and unlock the Quest. Connect the USB cable. With the headset on,
+   allow USB debugging for this PC. Leave Quest Link closed.
+2. Double-click Install-Quest.cmd. It verifies the APK, checks for exactly one
+   authorized Quest 3, installs the game and checks that the app starts.
+   If necessary, open Nemesis Boxing VR from Library > Unknown Sources.
+3. For local play, disconnect USB after installation. Use a clear play area,
+   the headset boundary and wrist straps. Stay in place. Start with triggers.
+4. Look straight ahead, wake both controllers, press X to center, then A.
+   Confirm both gloves follow your hands, head movement is natural and the
+   rival approaches after the bell. Press B to pause and A to resume.
+   Stop if the view stutters, tracking drifts or you feel uncomfortable.
+
+Controls
+
+  X             Recenter facing the opponent
+  A             Start, resume or rematch
+  B             Pause
+  Y             Switch opponent at title, restart when paused, duck in fight
+  Left stick    Step toward, away from or around the opponent
+  L/R trigger   Jab / cross. A short forward glove motion also works.
+  Right stick   Hold up, down or sideways while punching for uppercut, body
+                or hook. Hold sideways and press Y to slip.
+  Either grip   Guard high. Hold right stick down for low guard.
+
+Troubleshooting
+
+  Run Install-Quest.cmd -CheckOnly in a command prompt to check the headset
+  without installing. If unauthorized, reconnect and accept USB debugging.
+  If no device appears, try a data cable, USB port and the Meta ADB driver.
+  If a signature conflict appears, ask the owner before removing an older
+  build. Uninstalling deletes local game data. This kit never uninstalls it.
+  To collect recent runtime errors, use adb logcat -d -s Unity AndroidRuntime
+  from a terminal where adb is available.
+
+Local sparring is built in. Optional USB AI requires the separate Nemesis
+server running on the connected PC at port 5055. Run Install-Quest.cmd -UsbAI,
+keep USB connected, select USB AI with Y at the title and use triggers.
+The HUD reports LOCAL FALLBACK if the server cannot supply a move.
+The kit contains a debug-signed sideload APK for testing.

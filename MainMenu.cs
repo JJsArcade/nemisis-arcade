@@ -89,7 +89,11 @@ namespace Nemesis.Boxing
             {
                 _title = new GUIStyle(GUI.skin.label) { fontSize = 88, fontStyle = FontStyle.Bold };
                 _button = new GUIStyle(GUIStyle.none) { fontSize = 15, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
-                _label = new GUIStyle(GUI.skin.label) { fontSize = 14, fontStyle = FontStyle.Bold };
+                _label = new GUIStyle(GUI.skin.label)
+                {
+                    fontSize = 14, fontStyle = FontStyle.Bold,
+                    wordWrap = false, alignment = TextAnchor.MiddleLeft
+                };
             }
             Matrix4x4 saved = GUI.matrix;
             float scale = Mathf.Min(Screen.width / 1152f, Screen.height / 720f);
@@ -103,9 +107,11 @@ namespace Nemesis.Boxing
             if (!MenuSettings.Fpp)
             {
                 _label.normal.textColor = Gold;
-                GUI.Label(new Rect(0, 252, 490, 28), "ROUND MEMORY    /    OBSERVE     >     ADAPT     >     COUNTER", _label);
+                GUI.Label(new Rect(0, 241, 500, 28), "ROUND MEMORY   /   OBSERVE   >   ADAPT   >   COUNTER", _label);
                 _label.normal.textColor = Color.white;
-                GUI.Label(new Rect(0, 290, 510, 40), "J  Jab      K  Cross      I  Low kick      O  High kick      L  Guard", _label);
+                GUI.Label(new Rect(0, 275, 500, 26), "J  Jab     K  Cross     I  Low kick     O  High kick     L  Guard", _label);
+                _label.normal.textColor = new Color(.69f,.75f,.83f);
+                GUI.Label(new Rect(0, 301, 500, 26), "A / D  Move     Space  Slip     U  Heat rush     P  Rage hook", _label);
             }
             else
             {
@@ -114,11 +120,12 @@ namespace Nemesis.Boxing
                 if (Choice(new Rect(3 + i * 125, 286, 119, 47), Styles[i].Replace("STYLE_", ""), MenuSettings.RedStyle == Styles[i]))
                     MenuSettings.RedStyle = Styles[i];
             }
+            _label.normal.textColor = Color.white;
             GUI.Label(new Rect(0, 355, 400, 24), "FIGHT MODE", _label);
             if (Choice(new Rect(3, 384, 244, 44), "1PP   /   BOXING", MenuSettings.Fpp)) MenuSettings.Fpp = true;
             if (Choice(new Rect(253, 384, 244, 44), "3PP   /   ARCADE", !MenuSettings.Fpp)) MenuSettings.Fpp = false;
             GUI.Label(new Rect(0, 442, 400, 24), "DISPLAY   [F11]", _label);
-            bool isFs = MenuSettings.IsDisplayOverriddenByCli() ? Screen.fullScreen : MenuSettings.Fullscreen;
+            bool isFs = Screen.fullScreen;
             if (Choice(new Rect(3, 471, 244, 44), "FULLSCREEN", isFs)) MenuSettings.Fullscreen = true;
             if (Choice(new Rect(253, 471, 244, 44), "WINDOWED", !isFs)) MenuSettings.Fullscreen = false;
             if (Choice(new Rect(3, 539, 368, 60), "PLAY", true))

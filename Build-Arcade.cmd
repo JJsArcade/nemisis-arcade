@@ -1,7 +1,7 @@
 @echo off
 setlocal
 set "ROOT=D:\Nemesis-Night"
-set "EDITOR=%ProgramFiles%\Unity\Hub\Editor\6000.7.0f1\Editor\Unity.exe"
+set "EDITOR=%ProgramFiles%\Unity\Hub\Editor\6000.6.10f1\Editor\Unity.exe"
 if not exist "%EDITOR%" (echo Set EDITOR in this file to your installed Unity 6 Editor. & goto fail)
 if exist "%ROOT%" (echo Destination exists. Nothing overwritten. Choose a fresh ROOT. & goto fail)
 git clone --no-checkout https://github.com/ChiragPrasad2006/Nemesis.git "%ROOT%" || goto fail
@@ -48,7 +48,21 @@ if not exist "%ROOT%\Assets\Scripts\Boxing" mkdir "%ROOT%\Assets\Scripts\Boxing"
 copy /Y "%~dp0PowerMeter.cs" "%ROOT%\Assets\Scripts\Boxing\PowerMeter.cs" >nul || goto fail
 if not exist "%ROOT%\Assets" mkdir "%ROOT%\Assets" || goto fail
 copy /Y "%~dp0StadiumBowl.cs" "%ROOT%\Assets\StadiumBowl.cs" >nul || goto fail
+xcopy "%~dp0NemisisMotion" "%ROOT%\Assets\NemisisMotion" /E /I /Y >nul || goto fail
+echo Assets/EEJANAI_Team*>>"%ROOT%\.git\info\exclude"
+echo Assets/Resources/ArcadeRetarget*>>"%ROOT%\.git\info\exclude"
 pushd "%ROOT%" || goto fail
+set "PACK=%APPDATA%\Unity\Asset Store-5.x\EEJANAITEAM\Animation\Free Those Who Fighter Animations.unitypackage"
+if not exist "%PACK%" goto original
+echo Importing the local Those Who Fighter package and baking strikes.
+start "" /wait "%EDITOR%" -batchmode -quit -projectPath "%ROOT%" -importPackage "%PACK%" -logFile "%ROOT%\ArcadeImport.log"
+if errorlevel 1 goto fail
+start "" /wait "%EDITOR%" -batchmode -quit -projectPath "%ROOT%" -executeMethod ArcadePackSetup.BakePreset -logFile "%ROOT%\ArcadeBake.log"
+if errorlevel 1 goto fail
+goto build
+:original
+echo No cached fighter package found. Using original moves.
+:build
 echo Checking memory and building Windows player. See ArcadeBuild.log for progress.
 start "" /wait "%EDITOR%" -batchmode -quit -projectPath "%ROOT%" -executeMethod Nemesis.Editor.ArcadeChecks.Build -logFile "%ROOT%\ArcadeBuild.log"
 if errorlevel 1 goto fail
@@ -57,6 +71,6 @@ echo Build complete. Select 3PP / ARCADE in the main menu.
 start "" "%ROOT%\Builds\Nemesis\Nemesis.exe"
 exit /b 0
 :fail
-echo Stopped. Check the messages above and ArcadeBuild.log if present.
+echo Stopped. Check the messages above and the Arcade logs if present.
 pause
 exit /b 1
